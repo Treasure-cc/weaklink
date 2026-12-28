@@ -110,9 +110,12 @@ class Controller {
 
 public:
   int kbps = 1200;
-  void update(Report r) {
+  void update(Report r, bool fast = true) {
     if (r.delayMs >= 130 || r.lossPermille >= 80) {
-      kbps = std::max(200, kbps * 65 / 100);
+      // A high loss rate together with rising packet age indicates a
+      // saturated queue. Isolated losses alone should not trigger this cut.
+      const bool severe = fast && r.delayMs >= 150 && r.lossPermille >= 150;
+      kbps = std::max(200, kbps * (severe ? 38 : 65) / 100);
       good = 0;
     } else if (r.delayMs < 76 && r.lossPermille < 25) {
       if (++good >= 2) {
